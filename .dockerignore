@@ -1,0 +1,10 @@
+.git
+.github
+
+# Secrets are the server's, never baked into an image (only public/ is copied in any case).
+.env
+.env.*
+!.env.example
+
+**/__pycache__
+**/.DS_Store

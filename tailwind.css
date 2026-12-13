@@ -1,0 +1,212 @@
+/*
+ * The site's styles, with Tailwind CSS (v4). The pages are styled by Tailwind's classes in their
+ * HTML; this file holds only what they share. The build makes /assets/css/style.css from it and
+ * from the classes written in public/ (its pages and scripts): a class works once a page uses it.
+ *
+ *   @theme      the site's colours, font, shadows and animations, as classes: bg-brand, text-ink,
+ *               border-line, shadow-card, animate-fade-up... Change the look of the whole site here.
+ *   base        the page's text, links, headings, focus ring and the fade-in on scroll
+ *   components  .btn (.btn-ghost, .btn-light), .card, .icon-tile, .badge, .eyebrow, .nav-link
+ */
+
+@import "tailwindcss" source("./public");
+
+@theme {
+    /* Clean and minimal: light ash-grey and white, charcoal text, one standard blue accent. */
+    --color-brand: #2563eb;
+    --color-brand-dark: #1d4ed8;
+    --color-brand-soft: #dbeafe;
+    --color-ink: #2a2d30;
+    --color-muted: #555a5f;
+    --color-line: #d9dcdf;
+    --color-surface: #ffffff;
+    --color-canvas: #f4f5f6;
+    --color-alt: #e9ebed;
+
+    /* Soft accents, used sparingly: the gradient's teal end, light card tints, section labels. */
+    --color-teal: #0d9488;
+    --color-tint-blue: #eff6ff;
+    --color-tint-teal: #f0fdfa;
+    --color-tint-violet: #f5f3ff;
+    --color-tint-emerald: #ecfdf5;
+    --color-soft-teal: #ccfbf1;
+    --color-soft-violet: #ede9fe;
+    --color-soft-emerald: #d1fae5;
+    --color-label-teal: #0f766e;
+    --color-label-violet: #6d28d9;
+    --color-label-indigo: #4338ca;
+    --color-label-emerald: #047857;
+    --color-label-rose: #be123c;
+    --color-label-amber: #92400e;
+    --color-label-cyan: #0e7490;
+
+    --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Bengali', 'Helvetica Neue', Arial, sans-serif;
+
+    --shadow-card: 0 1px 2px rgb(28 25 23 / 5%), 0 6px 18px rgb(28 25 23 / 5%);
+    --shadow-lift: 0 2px 4px rgb(28 25 23 / 6%), 0 18px 36px -12px rgb(28 25 23 / 18%);
+
+    --animate-fade-up: fade-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    --animate-float: float 6s ease-in-out infinite;
+    --animate-menu-in: menu-in 0.2s ease-out both;
+
+    @keyframes menu-in {
+        from {
+            opacity: 0;
+            transform: translateY(-6px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    @keyframes fade-up {
+        from {
+            opacity: 0;
+            transform: translateY(28px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    @keyframes float {
+        0%,
+        100% {
+            transform: translateY(0);
+        }
+        50% {
+            transform: translateY(-10px);
+        }
+    }
+}
+
+@layer base {
+    :root {
+        color-scheme: light;
+    }
+
+    /* The menu scrolls smoothly to each section, which stops below the sticky header. */
+    html {
+        @apply scroll-pt-20 motion-safe:scroll-smooth;
+    }
+
+    body {
+        @apply bg-canvas font-sans text-[1.0625rem]/[1.65] text-ink antialiased;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        @apply font-bold tracking-tight text-balance;
+    }
+
+    a {
+        @apply text-brand underline decoration-brand/30 underline-offset-4 transition-colors hover:text-brand-dark hover:decoration-brand-dark;
+    }
+
+    :focus-visible {
+        @apply outline-3 outline-offset-3 outline-brand;
+    }
+
+    /* Fade-in on scroll: main.js marks what is below the screen, then shows it as it comes in. */
+    [data-reveal="hidden"] {
+        @apply motion-safe:opacity-0;
+    }
+
+    [data-reveal="shown"] {
+        @apply motion-safe:animate-fade-up;
+    }
+}
+
+@layer components {
+    /* A button, on a link or a <button>; .btn-ghost is outlined, .btn-light sits on a dark block. */
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-lg border-2 border-brand bg-brand px-5.5 py-3 leading-tight font-semibold text-white no-underline shadow-sm transition-[translate,box-shadow,background-color,color,border-color] duration-200 hover:border-brand-dark hover:bg-brand-dark hover:text-white hover:shadow-md motion-safe:hover:-translate-y-0.5;
+    }
+
+    .btn-ghost {
+        @apply border-brand bg-transparent text-brand shadow-none hover:border-brand hover:bg-brand-soft hover:text-brand-dark;
+    }
+
+    .btn-light {
+        @apply border-white bg-white text-ink hover:border-white hover:bg-canvas hover:text-brand-dark;
+    }
+
+    .card {
+        @apply rounded-xl border border-line bg-surface p-7 shadow-card transition-[translate,box-shadow,border-color] duration-300 hover:border-brand/40 hover:shadow-lift motion-safe:hover:-translate-y-1;
+    }
+
+    /* The square behind a card's icon. */
+    .icon-tile {
+        @apply grid size-12 place-items-center rounded-lg bg-brand-soft text-brand [&>svg]:size-6;
+    }
+
+    /* A small plain label: a skill, a technology or a date. */
+    .badge {
+        @apply inline-block rounded-md border border-line bg-canvas px-2.5 py-0.5 text-sm font-medium text-ink;
+    }
+
+    /* Lightly tinted labels for the skills. */
+    .badge-blue {
+        @apply border-brand-soft bg-tint-blue text-brand-dark;
+    }
+
+    .badge-teal {
+        @apply border-soft-teal bg-tint-teal text-label-teal;
+    }
+
+    .badge-violet {
+        @apply border-soft-violet bg-tint-violet text-label-violet;
+    }
+
+    .badge-emerald {
+        @apply border-soft-emerald bg-tint-emerald text-label-emerald;
+    }
+
+    /* The small line over a heading. */
+    .eyebrow {
+        @apply mb-3 inline-flex items-center gap-2.5 text-sm font-bold tracking-widest text-brand uppercase before:h-0.5 before:w-6 before:rounded-full before:bg-linear-to-r before:from-brand before:to-teal;
+    }
+
+    /* Every section's heading block: the same width and space under it. */
+    .section-head {
+        @apply mb-10 max-w-2xl sm:mb-12;
+    }
+
+    /* A group heading inside a section (Thesis, Professional projects...), with a thin rule after it. */
+    .group-title {
+        @apply mb-5 flex items-center gap-4 text-xl after:h-px after:flex-1 after:bg-line;
+    }
+
+    /* The menu: one row on wide screens. Below lg, once main.js is ready, it becomes a dropdown
+       panel at the top right, under the menu button, with the links in one vertical list
+       (opened by the menu button: data-menu-open on the header). */
+    .site-menu {
+        @apply -mx-2.5 flex flex-wrap gap-1 sm:mx-0 lg:flex-nowrap;
+    }
+
+    [data-menu-ready] .site-menu {
+        @apply max-lg:absolute max-lg:top-[calc(100%+0.5rem)] max-lg:right-5 max-lg:mx-0 max-lg:hidden max-lg:max-h-[calc(100dvh-6rem)] max-lg:w-64 max-lg:flex-col max-lg:flex-nowrap max-lg:gap-1 max-lg:overflow-y-auto max-lg:rounded-xl max-lg:border max-lg:border-line max-lg:bg-surface max-lg:p-2 max-lg:shadow-lift;
+    }
+
+    [data-menu-ready][data-menu-open] .site-menu {
+        @apply max-lg:flex max-lg:motion-safe:animate-menu-in;
+    }
+
+    [data-menu-ready] .site-menu .nav-link {
+        @apply max-lg:block max-lg:rounded-lg max-lg:px-4 max-lg:py-3 max-lg:after:hidden max-lg:hover:bg-canvas max-lg:aria-[current=location]:bg-brand-soft;
+    }
+
+    /* The three-line menu button, shown below lg; it turns into a close icon while the menu is open. */
+    .menu-toggle {
+        @apply inline-grid size-11 flex-none cursor-pointer place-items-center rounded-lg border border-line bg-surface text-ink shadow-sm transition-colors hover:border-brand/50 hover:text-brand lg:hidden;
+    }
+
+    /* A link of the menu, with an underline that grows on hover; aria-current marks the section on screen. */
+    .nav-link {
+        @apply relative rounded-md px-2.5 py-1.5 font-semibold whitespace-nowrap text-muted no-underline transition-colors after:pointer-events-none after:absolute after:inset-x-2.5 after:bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-linear-to-r after:from-brand after:to-teal after:transition-transform after:duration-300 hover:text-ink hover:after:scale-x-100 aria-[current=location]:bg-brand-soft aria-[current=location]:text-brand-dark aria-[current=location]:after:scale-x-100 aria-[current=page]:text-ink aria-[current=page]:after:scale-x-100 sm:px-3.5 sm:after:inset-x-3.5;
+    }
+}

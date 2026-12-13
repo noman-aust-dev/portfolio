@@ -1,0 +1,43 @@
+{
+	# Plain HTTP: the server's web proxy serves the site's HTTPS and gets its certificates.
+	auto_https off
+	# Nothing changes this web server while it runs: no admin endpoint, no saved settings.
+	admin off
+	persist_config off
+}
+
+# The port compose.yaml publishes, and the stack's web.port.
+:8080 {
+	# The stack's health path (web.health_path): answers once the web server runs, whatever
+	# the pages. bin/deploy also asks for / before it says the site is live.
+	handle /up {
+		respond "OK" 200
+	}
+
+	handle {
+		root * /srv
+		# /about is about.html, as docker/check-site.py finds the page a link points at.
+		try_files {path} {path}.html
+		header {
+			# Asked again on every visit (cheaply: the browser sends the ETag back), so a
+			# change is seen as soon as it is deployed.
+			Cache-Control "no-cache"
+			X-Content-Type-Options "nosniff"
+			Referrer-Policy "strict-origin-when-cross-origin"
+			-Server
+		}
+		file_server
+	}
+
+	# public/404.html, with the status 404, for an address with no page (its links start with /,
+	# as the check asks, since it is shown at any address).
+	handle_errors {
+		@missing expression {err.status_code} == 404
+		handle @missing {
+			root * /srv
+			rewrite * /404.html
+			header Cache-Control "no-cache"
+			file_server
+		}
+	}
+}

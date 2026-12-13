@@ -1,0 +1,107 @@
+#!/bin/sh
+# Builds the site's image with the pages in public/ and (re)starts it; it answers on port 8080 of
+# this server's loopback, behind the server's web proxy. Safe to run again after every change: a
+# build that fails leaves the running site as it was.
+set -eu
+cd "$(dirname "$0")/.."
+
+if [ ! -f .env ]; then
+    echo "Run bin/setup <domain> first." >&2
+    exit 1
+fi
+
+# This project's own port, image and Compose name, which bin/setup wrote into .env on a server that
+# holds several projects (docs/multi-project-servers.md). A server set up before has none: the
+# defaults below are its own.
+env_value() { if [ -f .env ]; then sed -n "s/^$1=//p" .env | head -n 1; fi; }
+port="${APP_PORT:-$(env_value APP_PORT)}"
+port="${port:-8080}"
+# Where the server's web proxy keeps the site's addresses (Qcloud's SiteProxy writes it).
+proxy_site="${PROXY_SITE:-$(env_value PROXY_SITE)}"
+proxy_site="${proxy_site:-/srv/proxy/sites/site.caddy}"
+
+# The address the site answers on: the proxy's, which Qcloud changes when the site moves to
+# another domain (the site keeps none of its own), or else the one it was set up with.
+site_domain() {
+    domain="$(sed -n 's/^# domain: //p' "$proxy_site" 2> /dev/null | head -n 1)"
+    [ -n "$domain" ] || domain="$(sed -n 's/^SITE_DOMAIN=//p' .env | head -n 1)"
+    printf '%s' "$domain"
+}
+
+answers() {
+    curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:$port$1" > /dev/null 2>&1
+}
+
+# The images the build starts from, as the Dockerfile names them: its frontend (# syntax=), and
+# each FROM and COPY --from= that is an image rather than one of its own stages, with its ARG
+# defaults filled in. A FROM still naming an ARG after that is one of its stages, chosen by an
+# argument the build gives (tailwind-${TARGETARCH}).
+base_images() {
+    awk '
+        function expand(s,    name, ref, at) {
+            for (name in arg) {
+                ref = "${" name "}"
+                while ((at = index(s, ref)) > 0) s = substr(s, 1, at - 1) arg[name] substr(s, at + length(ref))
+            }
+            return s
+        }
+        !body && /^#/ { if (sub(/^#[ \t]*syntax[ \t]*=[ \t]*/, "")) print; next }
+        { body = 1; n = split(expand($0), w, " ") }
+        toupper(w[1]) == "ARG" && index(w[2], "=") > 1 && index(w[2], "$") == 0 {
+            arg[substr(w[2], 1, index(w[2], "=") - 1)] = substr(w[2], index(w[2], "=") + 1)
+        }
+        toupper(w[1]) == "FROM" {
+            for (i = 2; i < n && w[i] ~ /^--/; i++) continue
+            if (!(tolower(w[i]) in stage) && w[i] != "scratch" && index(w[i], "$") == 0) print w[i]
+            if (tolower(w[i + 1]) == "as") stage[tolower(w[i + 2])] = 1
+        }
+        toupper(w[1]) == "COPY" {
+            for (i = 2; i <= n; i++) {
+                from = substr(w[i], 8)
+                if (w[i] ~ /^--from=/ && !(tolower(from) in stage) && from !~ /^[0-9]+$/) print from
+            }
+        }
+    ' Dockerfile | sort -u
+}
+
+# A newer Caddy image (and the test image's Python), with their security fixes, are fetched
+# first, so every deploy builds on them. They are fetched as images of this server's own: an
+# image build keeps what it pulls only in its build cache, which it cannot build from without the
+# registry. So when the registry cannot be reached, the build uses the images already on this
+# server rather than failing the deploy.
+echo "==> Fetching newer base images"
+fetched=yes
+for image in $(base_images); do
+    docker pull --quiet "$image" > /dev/null || fetched=no
+done
+if [ "$fetched" = no ]; then
+    echo "Could not fetch newer base images; building with the ones on this server."
+fi
+
+echo "==> Building image"
+docker compose build web
+
+echo "==> Starting the site"
+docker compose up -d --remove-orphans
+
+# Ask the site itself, on this server: the check depends neither on public DNS nor on the
+# certificate, which the web proxy gets. /up answers once the web server runs, / once the home
+# page is in.
+echo "==> Waiting for the site on port $port"
+for _ in $(seq 1 30); do
+    if answers /up && answers /; then
+        # Only once the new version answers: the image it replaced and any other no longer used,
+        # and build cache unused for a week, so deploys do not fill the disk. An image kept under
+        # a name of its own (a template upgrade's) is not touched.
+        echo "==> Removing old images"
+        docker image prune -f > /dev/null 2>&1 || echo "Could not remove old images."
+        docker builder prune -f --filter until=168h > /dev/null 2>&1 || echo "Could not remove old build cache."
+        echo "Live: https://$(site_domain)"
+        exit 0
+    fi
+    sleep 2
+done
+
+echo "The site did not answer on /up and / (port $port) within a minute. Its container:" >&2
+docker compose ps >&2
+exit 1

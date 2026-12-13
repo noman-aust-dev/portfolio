@@ -1,0 +1,29 @@
+# One customer's static website on one server, behind the server's web proxy.
+# Create .env with bin/setup, then build and start with bin/deploy.
+# Memory: each container has a ceiling, so that one project can never take the memory the other
+# projects on its server need (docs/multi-project-servers.md). A project that needs more sets the
+# QC_MEMORY_* value in its .env; the image builds are not limited.
+
+services:
+    web:
+        image: ${APP_IMAGE:-qcloud-static:local}
+        build: .
+        restart: unless-stopped
+        mem_limit: ${QC_MEMORY_APP:-64m}
+        # Plain HTTP on this server's loopback only. The server's web proxy (/srv/proxy) serves
+        # the site's HTTPS, with its certificates, and forwards each request here. Override
+        # APP_PORT only to try the stack on a machine where port 8080 is taken.
+        ports:
+            - '127.0.0.1:${APP_PORT:-8080}:8080'
+        # The pages are in the image: the site keeps no data, so it has no volume. Caddy's own
+        # state folders, which its image declares as volumes, are kept in memory instead, so that
+        # no unnamed volume is made on the server and left behind by a deletion.
+        tmpfs:
+            - /data
+            - /config
+        healthcheck:
+            test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/up']
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 5s

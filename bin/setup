@@ -1,0 +1,62 @@
+#!/bin/sh
+# Writes .env, once per server: the sign that the site was set up here.
+#
+#   bin/setup <domain> [site name]
+#
+# A static site keeps no secret and no address of its own: the server's web proxy serves the
+# domain, and the pages link to themselves with paths only. So .env holds no more than what the
+# site was set up with, for bin/deploy to name the site when nothing better is known. It is still
+# the server's file (mode 600, never in the image, off limits to the builder agent), and it is
+# never replaced: the setup refuses to run when it exists.
+set -eu
+cd "$(dirname "$0")/.."
+
+domain="${1:-}"
+name="${2:-My Website}"
+newline='
+'
+
+if [ -z "$domain" ]; then
+    echo "usage: bin/setup <domain> [site name]" >&2
+    exit 64
+fi
+
+# Each character named, not a range: a range can take in other letters in some locales.
+case "$domain" in
+    *[!abcdefghijklmnopqrstuvwxyz0123456789.-]* | [.-]* | *[.-])
+        echo "Invalid domain: $domain (lower-case letters, digits, dots and hyphens only)" >&2
+        exit 64
+        ;;
+esac
+
+# The name is written inside double quotes in .env.
+case "$name" in
+    *'"'* | *'\'* | *'$'* | *'`'* | *"$newline"*)
+        echo 'The site name may not contain " \ $ ` or a line break.' >&2
+        exit 64
+        ;;
+esac
+
+if [ -e .env ]; then
+    echo ".env already exists; refusing to overwrite it." >&2
+    exit 1
+fi
+
+umask 077
+cat > .env << EOF
+# Written once by bin/setup. The server's web proxy serves the site, on whatever domain it has now.
+SITE_NAME="$name"
+SITE_DOMAIN=$domain
+EOF
+
+
+# Its own names on a server that holds several projects: the Compose project, the port on this
+# server's loopback and the image (bootstrap.sh passes them; none on a server with one project).
+{
+    [ -z "${QC_COMPOSE_PROJECT:-}" ] || echo "COMPOSE_PROJECT_NAME=$QC_COMPOSE_PROJECT"
+    [ -z "${QC_APP_PORT:-}" ] || echo "APP_PORT=$QC_APP_PORT"
+    [ -z "${QC_APP_IMAGE:-}" ] || echo "APP_IMAGE=$QC_APP_IMAGE"
+    [ -z "${QC_PROXY_SITE:-}" ] || echo "PROXY_SITE=$QC_PROXY_SITE"
+} >> .env
+
+echo "Created .env for $domain. Next: bin/deploy"

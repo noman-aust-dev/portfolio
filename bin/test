@@ -1,0 +1,40 @@
+#!/bin/sh
+# Checks the site in a throwaway container: an image of its own holding the pages and the check
+# (docker/check-site.py), run with no network, nothing it may write and none of the server's
+# files. The running site is not touched, so this is safe to run at any time.
+#
+# The check: every page's HTML, and every link, image, stylesheet and script inside the site
+# pointing at a file that is there. With AI_AGENT set (as Qcloud's builder does), its result is
+# printed as one short JSON line listing the problems, instead of a line for each.
+set -eu
+cd "$(dirname "$0")/.."
+
+# This project's own port, image and Compose name, which bin/setup wrote into .env on a server that
+# holds several projects (docs/multi-project-servers.md). A server set up before has none: the
+# defaults below are its own.
+env_value() { if [ -f .env ]; then sed -n "s/^$1=//p" .env | head -n 1; fi; }
+own_image="$(env_value APP_IMAGE)"
+image="${own_image:-qcloud-static:local}"
+container="${image%:*}-test"
+image="$container:local"
+
+echo "==> Building the test image"
+if ! build_output="$(docker build --target test --tag "$image" . 2>&1)"; then
+    echo "$build_output" | tail -n 80 >&2
+    echo "The test image could not be built, so the site was not checked." >&2
+    exit 1
+fi
+
+# A run that was cut short may have left its container behind.
+docker rm -f "$container" > /dev/null 2>&1 || true
+
+echo "==> Checking the site"
+if docker run --rm --init --name "$container" --network none --read-only \
+    ${AI_AGENT:+-e AI_AGENT} \
+    "$image"; then
+    echo "Tests passed."
+    exit 0
+fi
+
+echo "Tests failed." >&2
+exit 1
