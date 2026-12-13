@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="A place for a photo">
-  <rect width="800" height="600" fill="#f5f5f4"/>
-  <rect x="24" y="24" width="752" height="552" rx="20" fill="none" stroke="#d6d3d1" stroke-width="4" stroke-dasharray="14 12"/>
-  <circle cx="520" cy="230" r="44" fill="#fde68a"/>
-  <path d="M180 430l140-150 90 96 60-56 150 110z" fill="#99f6e4"/>
-  <text x="400" y="510" fill="#78716c" font-family="system-ui, sans-serif" font-size="30" text-anchor="middle">Photo to come</text>
-</svg>

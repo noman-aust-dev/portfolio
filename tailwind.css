@@ -9,7 +9,7 @@
  *   components  .btn (.btn-ghost, .btn-light), .card, .icon-tile, .badge, .eyebrow, .nav-link
  */
 
-@import "tailwindcss" source("./public");
+@import "tailwindcss" source("./");
 
 @theme {
     /* Clean and minimal: light ash-grey and white, charcoal text, one standard blue accent. */
